@@ -54,7 +54,23 @@ docker compose up -d --build   # dashboard and API at http://127.0.0.1:8000
 
 The app creates its tables when it starts, and it starts in demo mode unless `.env` sets `DEMO_MODE=false`. Compose builds the database URL itself, so the `DATABASE_URL` line of `.env` is only for running outside Docker.
 
-`docker-compose.override.yml`, which `docker compose up` loads by itself, publishes the ports on 127.0.0.1 only. On a server, start the stack with `docker compose -f docker-compose.yml up -d --build` so that nothing is published, and have a reverse proxy send a domain to port 8000 of the `app` service. The app has no login: on a public server keep `DEMO_MODE=true`, so that nobody can reach a real mailbox through it.
+`docker-compose.override.yml`, which `docker compose up` loads by itself, publishes the ports on 127.0.0.1 only: the app on 8000 and the database on 5432, or `APP_PORT` and `DB_PORT` when they are set. On a server, start the stack with `docker compose -f docker-compose.yml up -d --build` so that nothing is published, and have a reverse proxy send a domain to port 8000 of the `app` service. The app has no login: on a public server keep `DEMO_MODE=true`, so that nobody can reach a real mailbox through it.
+
+### Test stack next to production
+
+A test stack uses the production ports plus 10000 and its own project name, so it has its own containers and its own database volume and never touches production:
+
+```bash
+APP_PORT=18000 DB_PORT=15432 docker compose -p email-agent-test up -d --build   # http://127.0.0.1:18000, database on 127.0.0.1:15432
+docker compose -p email-agent-test down                                         # stop it (add -v to also delete the test database)
+```
+
+In PowerShell:
+
+```powershell
+$env:APP_PORT = "18000"; $env:DB_PORT = "15432"; docker compose -p email-agent-test up -d --build
+docker compose -p email-agent-test down; Remove-Item Env:APP_PORT, Env:DB_PORT
+```
 
 ## Demo mode
 
